@@ -1,0 +1,85 @@
+// Monitus Jenkins Pipeline
+// ==================================
+//
+// Declarative pipeline for Jenkins.
+// Requires: Python 3.10+, scg installed on the agent.
+//
+// Usage:
+//   - Add this as a Jenkinsfile in your repository root.
+//   - Or create a Pipeline job in Jenkins pointing to this file.
+
+pipeline {
+    agent any
+
+    environment {
+        PIP_CACHE_DIR = "${WORKSPACE}/.pip-cache"
+        SCG_REPORT_DIR = "${WORKSPACE}/scg-reports"
+    }
+
+    stages {
+        stage('Setup') {
+            steps {
+                sh '''
+                    python3 --version
+                    pip install --upgrade pip
+                    # Replace with `pip install monitus` once published
+                    pip install -e ".[dev]"
+                    scg --version
+                '''
+            }
+        }
+
+        stage('Security Scan') {
+            steps {
+                sh '''
+                    mkdir -p "${SCG_REPORT_DIR}"
+
+                    # Full scan — JSON report for audit trail
+                    scg scan . \
+                        --ci \
+                        --format json \
+                        --severity medium \
+                        --output "${SCG_REPORT_DIR}/scg-report-${BUILD_NUMBER}.json"
+
+                    # SARIF report for visualization tools
+                    scg scan . \
+                        --ci \
+                        --format sarif \
+                        --severity medium \
+                        --output "${SCG_REPORT_DIR}/scg-results.sarif"
+                '''
+            }
+        }
+
+        stage('Quality Gate') {
+            steps {
+                sh '''
+                    echo "🔒 Checking for CRITICAL security issues..."
+                    scg scan . \
+                        --ci \
+                        --format json \
+                        --severity critical \
+                        --output /dev/null
+                '''
+            }
+        }
+    }
+
+    post {
+        always {
+            // Archive reports regardless of pass/fail
+            archiveArtifacts artifacts: 'scg-reports/*.json, scg-reports/*.sarif', fingerprint: true
+        }
+        failure {
+            // Notify on critical findings
+            emailext(
+                subject: "[Monitus] CRITICAL issues found in ${JOB_NAME} #${BUILD_NUMBER}",
+                body: "Security scan found CRITICAL issues. See reports: ${BUILD_URL}",
+                to: '${DEFAULT_RECIPIENTS}'
+            )
+        }
+        success {
+            echo '✅ Monitus scan passed — no CRITICAL issues.'
+        }
+    }
+}

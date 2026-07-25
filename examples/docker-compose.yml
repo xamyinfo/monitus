@@ -1,0 +1,46 @@
+# Monitus Docker Compose Deployment
+# ===========================================
+#
+# Deploys the scg web dashboard and API server in a container.
+# Uses the mock inference engine for demo/development.
+#
+# Usage:
+#   docker-compose up -d
+#   curl http://localhost:8080/healthz
+#   open http://localhost:8080              # Web dashboard
+#   open http://localhost:8080/docs          # Swagger API docs
+
+version: "3.9"
+
+services:
+  scg-server:
+    build:
+      context: ..
+      dockerfile: Dockerfile
+    image: monitus:latest
+    container_name: scg-server
+    ports:
+      - "8080:8080"
+    environment:
+      - SCG_MODEL_BACKEND=mock
+      - SCG_LOG_LEVEL=INFO
+      - SCG_SERVER_HOST=0.0.0.0
+      - SCG_SERVER_PORT=8080
+    volumes:
+      # Mount projects you want to scan
+      - /path/to/your/projects:/projects:ro
+      # Persist scan history database
+      - scg-data:/data
+      # Optional: mount a custom config
+      # - ./config.yaml:/app/config.yaml:ro
+    command: scg serve --host 0.0.0.0 --port 8080
+    restart: unless-stopped
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:8080/healthz"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 10s
+
+volumes:
+  scg-data:

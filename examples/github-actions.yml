@@ -1,0 +1,71 @@
+# Monitus GitHub Actions Workflow
+# =========================================
+#
+# Copy this file to .github/workflows/scg-scan.yml in your repository.
+#
+# This workflow:
+#   1. Checks out your code
+#   2. Installs Python 3.10+ and Monitus
+#   3. Runs a security scan on every push and pull request
+#   4. Uploads SARIF results to GitHub Code Scanning
+#   5. Fails the workflow on CRITICAL findings (exit code 1)
+
+name: Supply Chain Security Scan
+
+on:
+  push:
+    branches: [main, master]
+  pull_request:
+    branches: [main, master]
+  schedule:
+    # Weekly scan to catch newly disclosed CVEs
+    - cron: "0 8 * * 1"
+
+jobs:
+  scg-scan:
+    runs-on: ubuntu-latest
+    permissions:
+      # Required for SARIF upload to GitHub Code Scanning
+      security-events: write
+      contents: read
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.10"
+          cache: pip
+
+      - name: Install Monitus
+        run: |
+          # For now, install from source. Replace with `pip install monitus`
+          # once the package is published to PyPI.
+          pip install -e ".[dev]"
+
+      - name: Verify installation
+        run: scg --version
+
+      - name: Run security scan
+        id: scan
+        run: |
+          scg scan . \
+            --ci \
+            --format sarif \
+            --severity medium \
+            --output results.sarif
+        continue-on-error: true
+
+      - name: Upload SARIF to GitHub Code Scanning
+        uses: github/codeql-action/upload-sarif@v3
+        with:
+          sarif_file: results.sarif
+          category: monitus
+
+      - name: Check for critical issues
+        run: |
+          echo "🔒 Checking for CRITICAL security issues..."
+          scg scan . --ci --format json --severity critical --output /dev/null
+          echo "✅ No CRITICAL issues found."

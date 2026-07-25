@@ -1,0 +1,23 @@
+# requirements.txt — 演示依赖漏洞检测和许可证合规
+
+# CRITICAL: 已知 CVE (CVE-2020-14343, CVSS 9.8)
+pyyaml==3.12
+
+# MEDIUM: 已知 CVE (CVE-2023-32681, CVSS 6.1)
+requests==2.28.0
+
+# CRITICAL: 禁止的许可证 (Unlicense — 无版权保护)
+unlicensed-lib==0.5.0
+
+# HIGH: 强版权左派许可证 (GPL-3.0) — 商业项目可能不兼容
+gpl-toolkit==3.2.1
+
+# HIGH: 警告许可证 (AGPL-3.0) — 网络服务也需要开源
+agpl-framework==1.0.0
+
+# 没有许可证声明的依赖（触发 MEDIUM 告警）
+no-license-pkg==0.1.0
+
+# 正常依赖 — 不产生告警
+flask==2.0.0
+click==8.0.0

@@ -1,0 +1,55 @@
+# Monitus GitLab CI Configuration
+# ==========================================
+#
+# Copy this content to your .gitlab-ci.yml, or include it as a template.
+#
+# Requires: Python 3.10+ image
+# Outputs: SARIF artifact for GitLab SAST integration, JSON report for audit
+
+supply-chain-scan:
+  image: python:3.10
+  stage: test
+  variables:
+    PIP_CACHE_DIR: "$CI_PROJECT_DIR/.cache/pip"
+
+  cache:
+    paths:
+      - .cache/pip
+
+  before_script:
+    - pip install --upgrade pip
+    # Replace with `pip install monitus` once published
+    - pip install -e ".[dev]"
+    - scg --version
+
+  script:
+    - |
+      scg scan . \
+        --ci \
+        --format sarif \
+        --severity medium \
+        --output scg-results.sarif
+
+    # Also produce a JSON report for artifact storage
+    - |
+      scg scan . \
+        --ci \
+        --format json \
+        --severity low \
+        --output scg-report.json
+
+    # Fail on CRITICAL issues
+    - scg scan . --ci --format json --severity critical --output /dev/null
+
+  artifacts:
+    paths:
+      - scg-results.sarif
+      - scg-report.json
+    reports:
+      sast: scg-results.sarif
+    expire_in: 30 days
+
+  only:
+    - merge_requests
+    - main
+    - master

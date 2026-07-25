@@ -1,0 +1,18 @@
+{
+  "name": "demo-dependency-project",
+  "version": "1.0.0",
+  "description": "演示项目 — 用于触发依赖漏洞和许可证告警",
+  "dependencies": {
+    "pyyaml": "3.12",
+    "requests": "2.28.0",
+    "lodash": "4.17.15",
+    "left-pad": "1.1.3",
+    "beerware-license-lib": "0.1.0",
+    "gpl-only-lib": "2.0.1",
+    "wtfpl-codec": "0.1.0"
+  },
+  "devDependencies": {
+    "jest": "25.0.0",
+    "webpack": "4.0.0"
+  }
+}

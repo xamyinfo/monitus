@@ -1,0 +1,173 @@
+# Monitus 默认配置文件
+# 运行 `scg config-init` 在当前项目目录生成自定义配置
+
+# --- 模型配置 ---
+model:
+  # 推理后端: cann, mindspore, mock (开发测试用)
+  backend: mock
+
+  # 模型文件路径
+  model_path: /opt/models/qwen-supply-chain
+
+  # 模型配置参数
+  params:
+    max_tokens: 2048
+    temperature: 0.1
+    top_p: 0.9
+    top_k: 40
+
+  # CANN 特定配置
+  cann:
+    device_id: 0
+    # ACL 配置文件路径
+    acl_config: /etc/ascend/acl.json
+
+  # MindSpore 特定配置
+  mindspore:
+    device_id: 0
+    device_target: Ascend
+    context_mode: 0  # 0=Graph, 1=PyTorch
+
+  # 批处理配置
+  batch:
+    max_batch_size: 8
+    max_concurrent_requests: 4
+
+# --- 扫描配置 ---
+scan:
+  # 默认启用的扫描器
+  scanners:
+    - dependency
+    - license
+    - sbom
+    - malware
+    - posture
+
+  # 最低报告严重程度
+  min_severity: low
+
+  # 排除的路径模式
+  exclude_patterns:
+    - "**/node_modules/**"
+    - "**/vendor/**"
+    - "**/.git/**"
+    - "**/__pycache__/**"
+    - "**/target/**"
+    - "**/dist/**"
+    - "**/build/**"
+    - "**/*.pyc"
+
+  # 最大文件分析大小 (字节)
+  max_file_size: 1048576  # 1MB
+
+  # 是否默认启用AI分析
+  ai_enabled: true
+
+# --- 依赖漏洞检测 ---
+dependency:
+  # 漏洞数据库来源
+  databases:
+    - osv       # Google OSV
+    - nvd       # NVD (离线需要先下载)
+  # NVD API key (可选，提高速率限制)
+  nvd_api_key: ""
+  # 离线模式(不查询在线数据库)
+  offline: false
+
+# --- 许可证合规 ---
+license:
+  # 允许的许可证列表
+  allowed_licenses:
+    - MIT
+    - Apache-2.0
+    - BSD-2-Clause
+    - BSD-3-Clause
+    - ISC
+    - Python-2.0
+    - MPL-2.0
+    - LGPL-2.1
+    - LGPL-3.0
+  # 需要警告的许可证
+  warning_licenses:
+    - GPL-2.0
+    - GPL-3.0
+    - AGPL-3.0
+  # 禁止的许可证
+  blocked_licenses:
+    - WTFPL
+    - Unlicense
+    - Beerware
+    - CC0-1.0  # 在特定场景视为放弃版权
+
+# --- SBOM ---
+sbom:
+  default_format: cyclonedx
+  # 是否在 SBOM 中包含 dev 依赖
+  include_dev_dependencies: true
+  # 签名密钥路径 (用于签名 SBOM)
+  signing_key: ""
+
+# --- 恶意代码检测 ---
+malware:
+  # AI 分析的最大文件数
+  max_ai_files: 100
+  # 可疑文件扩展名
+  suspicious_extensions:
+    - .so
+    - .dll
+    - .exe
+    - .bin
+    - .sh
+    - .bat
+    - .ps1
+  # 检测的恶意模式(规则匹配)
+  patterns:
+    - cryptominer
+    - data_exfiltration
+    - reverse_shell
+    - backdoor
+    - obfuscated
+    - privilege_escalation
+
+# --- 安全态势评估 ---
+posture:
+  # 评估维度
+  dimensions:
+    - dependency_health
+    - maintainer_trust
+    - update_frequency
+    - code_quality
+    - security_practices
+    - known_incidents
+
+# --- 报告 ---
+report:
+  # 默认输出格式
+  format: html
+  # 输出目录
+  output_dir: ./scg-reports
+  # 保留历史数量
+  keep: 50
+
+# --- Web 服务 ---
+server:
+  host: 127.0.0.1
+  port: 8080
+  # 是否需要认证
+  auth_required: false
+  # JWT secret (生产环境请更换)
+  jwt_secret: ""
+  # CORS 允许的来源
+  cors_origins:
+    - "*"
+
+# --- 数据库 ---
+database:
+  # SQLite 数据库路径
+  url: sqlite+aiosqlite:///./scg.db
+
+# --- 日志 ---
+logging:
+  level: INFO
+  format: json  # json 或 text
+  file: ./scg.log
